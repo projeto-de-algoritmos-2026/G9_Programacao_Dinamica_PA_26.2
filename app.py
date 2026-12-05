@@ -1,109 +1,119 @@
-from algorithms import brute_force
 import matplotlib.pyplot as plt
 import streamlit as st
-import random
-import time
 
-st.set_page_config(page_title="Closest Pair of Points", layout="wide")
+from algorithms.selos import minimo_selos
+from algorithms.weighted_interval import weighted_interval_scheduling
 
-if "points" not in st.session_state:
-    st.session_state.points = []
-
-st.sidebar.title("Controlos")
-
-if st.sidebar.button("Gerar Pontos Aleatórios", use_container_width=True):
-    st.session_state.points = [
-        {"x": random.uniform(10, 90), "y": random.uniform(10, 90)}
-        for _ in range(20)
-    ]
-
-if st.sidebar.button("Limpar Canvas", use_container_width=True):
-    st.session_state.points = []
-
-st.sidebar.subheader("Inserir Ponto Manualmente")
-col1, col2 = st.sidebar.columns(2)
-x_val = col1.number_input("X", min_value=0.0, max_value=100.0, value=50.0)
-y_val = col2.number_input("Y", min_value=0.0, max_value=100.0, value=50.0)
-
-if st.sidebar.button("Adicionar Ponto", use_container_width=True):
-    st.session_state.points.append({"x": x_val, "y": y_val})
-
-st.sidebar.divider()
-
-st.title("Visualizador: Par de Pontos Mais Próximos")
-st.write(
-    "Utilize a barra lateral para adicionar pontos, gerar pontos aleatórios "
-    "e executar o algoritmo de força bruta com animação passo-a-passo."
+st.set_page_config(
+    page_title="Grupo 9 - Programação Dinâmica",
+    page_icon="📊",
+    layout="wide",
 )
 
-plot_placeholder = st.empty()
-info_placeholder = st.empty()
+st.title("📊 Trabalho de Programação Dinâmica — Grupo 9")
+st.caption("Implementação interativa e visualização dos algoritmos clássicos de Programação Dinâmica.")
 
-def draw_state(points, compare=None, best=None):
-    fig, ax = plt.subplots(figsize=(10, 6))
-    ax.set_xlim(0, 100)
-    ax.set_ylim(0, 100)
-    ax.set_xlabel("X")
-    ax.set_ylabel("Y")
-    ax.grid(True, alpha=0.25)
+aba_selos, aba_intervalos, aba_lcs, aba_bf = st.tabs([
+    "1. Problema dos Selos",
+    "2. Weighted Interval Scheduling",
+    "3. Subsequência Comum (LCS)",
+    "4. Bellman-Ford",
+])
 
-    if points:
-        xs = [p["x"] for p in points]
-        ys = [p["y"] for p in points]
-        ax.scatter(xs, ys, c="black", label="Pontos")
+# --- ABA 1: PROBLEMA DOS SELOS ---
+with aba_selos:
+    st.subheader("Problema dos Selos (Troco Mínimo)")
+    col1, col2 = st.columns([1, 2])
 
-    if compare:
-        ax.plot(
-            [compare[0]["x"], compare[1]["x"]],
-            [compare[0]["y"], compare[1]["y"]],
-            c="blue",
-            alpha=0.5,
-            label="A comparar",
+    with col1:
+        selos_str = st.text_input("Valores dos selos (separados por vírgula):", "1, 3, 4, 5")
+        alvo = st.number_input("Valor alvo:", min_value=0, max_value=500, value=7, step=1)
+        executar_s = st.button("Calcular Selos", type="primary")
+
+    if executar_s:
+        try:
+            selos = sorted({int(x.strip()) for x in selos_str.split(",") if x.strip()})
+            if not selos or any(s <= 0 for s in selos):
+                st.error("Informe apenas valores inteiros positivos para os selos.")
+            else:
+                qtd, usados = minimo_selos(selos, int(alvo))
+                with col2:
+                    if qtd is None:
+                        st.warning(f"Não é possível formar o valor {alvo} com os selos {selos}.")
+                    else:
+                        st.success(f"**Mínimo de selos:** {qtd} | **Combinação escolhida:** {usados}")
+
+                        valores_x = list(range(int(alvo) + 1))
+                        qtds_y = [minimo_selos(selos, v)[0] or 0 for v in valores_x]
+
+                        fig, ax = plt.subplots(figsize=(7, 3.5))
+                        cores = ["#2ecc71" if v == alvo else "#3498db" for v in valores_x]
+                        ax.bar(valores_x, qtds_y, color=cores)
+                        ax.set_title("Subproblemas DP: Mínimo de Selos por Valor")
+                        ax.set_xlabel("Valor")
+                        ax.set_ylabel("Qtd. Mínima de Selos")
+                        ax.grid(axis="y", linestyle="--", alpha=0.4)
+                        st.pyplot(fig)
+                        plt.close(fig)
+        except ValueError:
+            st.error("Entrada inválida. Digite números inteiros separados por vírgula.")
+
+# --- ABA 2: WEIGHTED INTERVAL SCHEDULING ---
+with aba_intervalos:
+    st.subheader("Weighted Interval Scheduling (Agendamento Ponderado)")
+    col1, col2 = st.columns([1, 2])
+
+    exemplo_intervalos = "1, 3, 5\n2, 5, 6\n4, 6, 5\n6, 7, 4\n5, 8, 11\n7, 9, 2"
+    with col1:
+        texto_int = st.text_area(
+            "Intervalos (uma linha por tarefa: inicio, fim, peso):",
+            value=exemplo_intervalos,
+            height=180,
         )
+        executar_i = st.button("Otimizar Agendamento", type="primary")
 
-    if best:
-        ax.plot(
-            [best[0]["x"], best[1]["x"]],
-            [best[0]["y"], best[1]["y"]],
-            c="red",
-            linewidth=2,
-            label="Par mais próximo (atual)",
-        )
+    if executar_i:
+        try:
+            intervalos = []
+            for linha in texto_int.strip().splitlines():
+                if not linha.strip():
+                    continue
+                ini, fim, peso = [int(p.strip()) for p in linha.split(",")]
+                if fim <= ini:
+                    raise ValueError("O tempo de término deve ser maior que o início.")
+                intervalos.append((ini, fim, peso))
 
-    if compare or best:
-        ax.legend()
+            peso_max, escolhidos = weighted_interval_scheduling(intervalos)
+            with col2:
+                st.success(f"**Peso Máximo Total:** {peso_max} | **Selecionados:** {escolhidos}")
 
-    return fig
-
-fig_initial = draw_state(st.session_state.points)
-plot_placeholder.pyplot(fig_initial)
-plt.close(fig_initial)
-
-if st.sidebar.button("Executar Força Bruta O(n²)", type="primary", use_container_width=True):
-    if len(st.session_state.points) < 2:
-        st.sidebar.warning("Adicione pelo menos dois pontos.")
-    else:
-        steps = brute_force(st.session_state.points)
-        best_pair = None
-        comparisons = 0
-        
-        info_placeholder.info("A executar algoritmo...")
-
-        for step in steps:
-            if step["type"] == "compare":
-                comparisons += 1
-                fig = draw_state(st.session_state.points, compare=(step["p1"], step["p2"]), best=best_pair)
-                plot_placeholder.pyplot(fig)
+                fig, ax = plt.subplots(figsize=(8, 4))
+                escolhidos_set = set(escolhidos)
+                for idx, (ini, fim, peso) in enumerate(intervalos):
+                    selecionado = (ini, fim, peso) in escolhidos_set
+                    cor = "#2ecc71" if selecionado else "#95a5a6"
+                    ax.barh(idx, fim - ini, left=ini, height=0.55, color=cor, edgecolor="black")
+                    ax.text(
+                        ini + (fim - ini) / 2,
+                        idx,
+                        f"P={peso}",
+                        va="center",
+                        ha="center",
+                        color="white" if selecionado else "black",
+                        fontweight="bold",
+                    )
+                ax.set_yticks(range(len(intervalos)))
+                ax.set_yticklabels([f"I{i+1} [{a},{b}]" for i, (a, b, _) in enumerate(intervalos)])
+                ax.set_xlabel("Tempo")
+                ax.set_title("Cronograma de Intervalos (Verde = Selecionados)")
+                ax.grid(axis="x", linestyle="--", alpha=0.4)
+                st.pyplot(fig)
                 plt.close(fig)
-                time.sleep(0.05)
-            elif step["type"] == "update":
-                best_pair = (step["p1"], step["p2"])
-            elif step["type"] == "done":
-                fig = draw_state(st.session_state.points, best=step["best"])
-                plot_placeholder.pyplot(fig)
-                plt.close(fig)
-                
-                info_placeholder.success(
-                    f"**Concluído!** Distância mínima: {step['dist']:.4f} | "
-                    f"Total de comparações: {comparisons}"
-                )
+        except Exception as e:
+            st.error(f"Erro ao processar intervalos: {e}")
+
+with aba_lcs:
+    st.info("Visualização da Subsequência Comum Mais Longa em desenvolvimento.")
+
+with aba_bf:
+    st.info("Visualização do algoritmo de Bellman-Ford em desenvolvimento.")
