@@ -1,8 +1,11 @@
+import math
 import matplotlib.pyplot as plt
 import streamlit as st
 
 from algorithms.selos import minimo_selos
 from algorithms.weighted_interval import weighted_interval_scheduling
+from algorithms.subsequencia import longest_common_subsequence
+from algorithms.bellman_ford import bellman_ford, reconstruir_caminho
 
 st.set_page_config(
     page_title="Grupo 9 - Programação Dinâmica",
@@ -112,8 +115,102 @@ with aba_intervalos:
         except Exception as e:
             st.error(f"Erro ao processar intervalos: {e}")
 
+# --- ABA 3: LCS ---
 with aba_lcs:
-    st.info("Visualização da Subsequência Comum Mais Longa em desenvolvimento.")
+    st.subheader("Subsequência Comum Mais Longa (LCS)")
+    col1, col2 = st.columns([1, 2])
 
+    with col1:
+        s1 = st.text_input("Primeira sequência:", "AGGTAB")
+        s2 = st.text_input("Segunda sequência:", "GXTXAYB")
+        executar_l = st.button("Encontrar LCS", type="primary")
+
+    if executar_l:
+        tam, subseq, dp_mat = longest_common_subsequence(s1, s2)
+        with col2:
+            st.success(f"**Tamanho da LCS:** {tam} | **Subsequência:** `{subseq}`")
+
+            fig, ax = plt.subplots(figsize=(6, 4.5))
+            im = ax.imshow(dp_mat, cmap="Blues")
+            ax.set_xticks(range(len(s2) + 1))
+            ax.set_yticks(range(len(s1) + 1))
+            ax.set_xticklabels(["∅"] + list(s2))
+            ax.set_yticklabels(["∅"] + list(s1))
+            for i in range(len(s1) + 1):
+                for j in range(len(s2) + 1):
+                    ax.text(j, i, str(dp_mat[i][j]), ha="center", va="center", color="black")
+            ax.set_title("Tabela de Programação Dinâmica (LCS)")
+            fig.colorbar(im, ax=ax, shrink=0.75)
+            st.pyplot(fig)
+            plt.close(fig)
+
+# --- ABA 4: BELLMAN-FORD ---
 with aba_bf:
-    st.info("Visualização do algoritmo de Bellman-Ford em desenvolvimento.")
+    st.subheader("Algoritmo de Bellman-Ford (Caminho Mínimo com Pesos Negativos)")
+    col1, col2 = st.columns([1, 2])
+
+    exemplo_arestas = (
+        "A, B, -1\nA, C, 4\nB, C, 3\nB, D, 2\nB, E, 2\nD, B, 1\nD, C, 5\nE, D, -3"
+    )
+    with col1:
+        vertices_str = st.text_input("Vértices (separados por vírgula):", "A, B, C, D, E")
+        arestas_str = st.text_area("Arestas (origem, destino, peso):", value=exemplo_arestas, height=180)
+        origem = st.text_input("Vértice de origem:", "A").strip()
+        destino = st.text_input("Vértice de destino:", "D").strip()
+        executar_b = st.button("Executar Bellman-Ford", type="primary")
+
+    if executar_b:
+        try:
+            vertices = [v.strip() for v in vertices_str.split(",") if v.strip()]
+            arestas = []
+            for linha in arestas_str.strip().splitlines():
+                if not linha.strip():
+                    continue
+                u, v, w = [p.strip() for p in linha.split(",")]
+                arestas.append((u, v, int(w)))
+
+            ciclo_neg, dist, pred = bellman_ford(vertices, arestas, origem)
+            with col2:
+                if ciclo_neg:
+                    st.error("⚠️ Ciclo de peso negativo detectado! Não há solução finita.")
+                else:
+                    caminho = reconstruir_caminho(pred, origem, destino)
+                    st.success(f"**Distâncias a partir de `{origem}`:** {dist}")
+                    if caminho:
+                        st.info(f"**Menor caminho `{origem}` → `{destino}`:** {' → '.join(caminho)} (Custo: {dist[destino]})")
+                    else:
+                        st.warning(f"Não existe caminho de `{origem}` até `{destino}`.")
+
+                    n = len(vertices)
+                    pos = {
+                        v: (math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n))
+                        for i, v in enumerate(vertices)
+                    }
+                    arestas_caminho = set(zip(caminho, caminho[1:]))
+
+                    fig, ax = plt.subplots(figsize=(6, 5))
+                    for u, v, w in arestas:
+                        if u in pos and v in pos:
+                            x1, y1 = pos[u]
+                            x2, y2 = pos[v]
+                            destaque = (u, v) in arestas_caminho
+                            cor = "#e74c3c" if destaque else "#7f8c8d"
+                            largura = 2.4 if destaque else 1.2
+                            ax.annotate(
+                                "",
+                                xy=(x2, y2),
+                                xytext=(x1, y1),
+                                arrowprops=dict(arrowstyle="->", color=cor, lw=largura, shrinkA=16, shrinkB=16),
+                            )
+                            ax.text((x1 + x2) / 2, (y1 + y2) / 2, str(w), color=cor, fontweight="bold")
+
+                    for v, (x, y) in pos.items():
+                        ax.scatter(x, y, s=550, color="#2980b9", zorder=3)
+                        ax.text(x, y, v, color="white", ha="center", va="center", fontweight="bold", zorder=4)
+
+                    ax.set_title("Grafo Direcionado (Vermelho = Caminho Mínimo)")
+                    ax.axis("off")
+                    st.pyplot(fig)
+                    plt.close(fig)
+        except Exception as e:
+            st.error(f"Erro ao executar Bellman-Ford: {e}")
