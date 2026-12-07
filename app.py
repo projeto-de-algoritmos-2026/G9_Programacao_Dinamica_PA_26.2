@@ -9,11 +9,11 @@ from algorithms.bellman_ford import bellman_ford, reconstruir_caminho
 
 st.set_page_config(
     page_title="Grupo 9 - Programação Dinâmica",
-    page_icon="📊",
+    page_icon="",
     layout="wide",
 )
 
-st.title("📊 Trabalho de Programação Dinâmica — Grupo 9")
+st.title("Trabalho de Programação Dinâmica — Grupo 9")
 st.caption("Implementação interativa, análise de recorrência e visualização dos algoritmos de Programação Dinâmica.")
 
 aba_selos, aba_intervalos, aba_lcs, aba_bf = st.tabs([
@@ -26,7 +26,7 @@ aba_selos, aba_intervalos, aba_lcs, aba_bf = st.tabs([
 # --- ABA 1: PROBLEMA DOS SELOS ---
 with aba_selos:
     st.subheader("Problema dos Selos (Troco Mínimo)")
-    with st.expander("📐 Formulação Matemática e Complexidade"):
+    with st.expander("Formulação Matemática e Complexidade"):
         st.latex(r"DP[v] = \min_{s \in S,\; s \le v} (1 + DP[v - s]), \quad DP[0] = 0")
         st.markdown("- **Tempo:** $O(V \\cdot \vert{}S\vert{})$ | **Espaço:** $O(V)$")
 
@@ -67,7 +67,7 @@ with aba_selos:
 # --- ABA 2: WEIGHTED INTERVAL SCHEDULING ---
 with aba_intervalos:
     st.subheader("Weighted Interval Scheduling (Agendamento Ponderado)")
-    with st.expander("📐 Formulação Matemática e Complexidade"):
+    with st.expander("Formulação Matemática e Complexidade"):
         st.latex(r"OPT(j) = \max\big(w_j + OPT(p(j)),\; OPT(j - 1)\big), \quad OPT(0) = 0")
         st.markdown("- **Tempo:** $O(n \\log n)$ (ordenação + busca binária) | **Espaço:** $O(n)$")
 
@@ -124,7 +124,7 @@ with aba_intervalos:
 # --- ABA 3: LCS ---
 with aba_lcs:
     st.subheader("Subsequência Comum Mais Longa (LCS)")
-    with st.expander("📐 Formulação Matemática e Complexidade"):
+    with st.expander("Formulação Matemática e Complexidade"):
         st.latex(r"DP[i][j] = \begin{cases} 1 + DP[i-1][j-1] & \text{se } X_i = Y_j \\ \max(DP[i-1][j],\; DP[i][j-1]) & \text{caso contrário} \end{cases}")
         st.markdown("- **Tempo:** $O(m \\cdot n)$ | **Espaço:** $O(m \\cdot n)$")
 
@@ -156,7 +156,7 @@ with aba_lcs:
 # --- ABA 4: BELLMAN-FORD ---
 with aba_bf:
     st.subheader("Algoritmo de Bellman-Ford (Caminho Mínimo com Pesos Negativos)")
-    with st.expander("📐 Formulação Matemática e Complexidade"):
+    with st.expander("Formulação Matemática e Complexidade"):
         st.latex(r"d^{(k)}[v] = \min\Big(d^{(k-1)}[v],\; \min_{(u,v) \in E} \big(d^{(k-1)}[u] + w(u,v)\big)\Big)")
         st.markdown("- **Tempo:** $O(\vert{}V\vert{} \\cdot \vert{}E\vert{})$ | **Espaço:** $O(\vert{}V\vert{})$")
 
@@ -184,7 +184,7 @@ with aba_bf:
             ciclo_neg, dist, pred = bellman_ford(vertices, arestas, origem)
             with col2:
                 if ciclo_neg:
-                    st.error("⚠️ Ciclo de peso negativo detectado! Não há solução finita.")
+                    st.error("Ciclo de peso negativo detectado! Não há solução finita.")
                 else:
                     caminho = reconstruir_caminho(pred, origem, destino)
                     st.success(f"**Distâncias a partir de `{origem}`:** {dist}")
