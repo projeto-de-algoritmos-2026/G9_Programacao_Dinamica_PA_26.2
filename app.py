@@ -14,7 +14,7 @@ st.set_page_config(
 )
 
 st.title("📊 Trabalho de Programação Dinâmica — Grupo 9")
-st.caption("Implementação interativa e visualização dos algoritmos clássicos de Programação Dinâmica.")
+st.caption("Implementação interativa, análise de recorrência e visualização dos algoritmos de Programação Dinâmica.")
 
 aba_selos, aba_intervalos, aba_lcs, aba_bf = st.tabs([
     "1. Problema dos Selos",
@@ -26,8 +26,11 @@ aba_selos, aba_intervalos, aba_lcs, aba_bf = st.tabs([
 # --- ABA 1: PROBLEMA DOS SELOS ---
 with aba_selos:
     st.subheader("Problema dos Selos (Troco Mínimo)")
-    col1, col2 = st.columns([1, 2])
+    with st.expander("📐 Formulação Matemática e Complexidade"):
+        st.latex(r"DP[v] = \min_{s \in S,\; s \le v} (1 + DP[v - s]), \quad DP[0] = 0")
+        st.markdown("- **Tempo:** $O(V \\cdot \vert{}S\vert{})$ | **Espaço:** $O(V)$")
 
+    col1, col2 = st.columns([1, 2])
     with col1:
         selos_str = st.text_input("Valores dos selos (separados por vírgula):", "1, 3, 4, 5")
         alvo = st.number_input("Valor alvo:", min_value=0, max_value=500, value=7, step=1)
@@ -64,8 +67,11 @@ with aba_selos:
 # --- ABA 2: WEIGHTED INTERVAL SCHEDULING ---
 with aba_intervalos:
     st.subheader("Weighted Interval Scheduling (Agendamento Ponderado)")
-    col1, col2 = st.columns([1, 2])
+    with st.expander("📐 Formulação Matemática e Complexidade"):
+        st.latex(r"OPT(j) = \max\big(w_j + OPT(p(j)),\; OPT(j - 1)\big), \quad OPT(0) = 0")
+        st.markdown("- **Tempo:** $O(n \\log n)$ (ordenação + busca binária) | **Espaço:** $O(n)$")
 
+    col1, col2 = st.columns([1, 2])
     exemplo_intervalos = "1, 3, 5\n2, 5, 6\n4, 6, 5\n6, 7, 4\n5, 8, 11\n7, 9, 2"
     with col1:
         texto_int = st.text_area(
@@ -118,8 +124,11 @@ with aba_intervalos:
 # --- ABA 3: LCS ---
 with aba_lcs:
     st.subheader("Subsequência Comum Mais Longa (LCS)")
-    col1, col2 = st.columns([1, 2])
+    with st.expander("📐 Formulação Matemática e Complexidade"):
+        st.latex(r"DP[i][j] = \begin{cases} 1 + DP[i-1][j-1] & \text{se } X_i = Y_j \\ \max(DP[i-1][j],\; DP[i][j-1]) & \text{caso contrário} \end{cases}")
+        st.markdown("- **Tempo:** $O(m \\cdot n)$ | **Espaço:** $O(m \\cdot n)$")
 
+    col1, col2 = st.columns([1, 2])
     with col1:
         s1 = st.text_input("Primeira sequência:", "AGGTAB")
         s2 = st.text_input("Segunda sequência:", "GXTXAYB")
@@ -147,8 +156,11 @@ with aba_lcs:
 # --- ABA 4: BELLMAN-FORD ---
 with aba_bf:
     st.subheader("Algoritmo de Bellman-Ford (Caminho Mínimo com Pesos Negativos)")
-    col1, col2 = st.columns([1, 2])
+    with st.expander("📐 Formulação Matemática e Complexidade"):
+        st.latex(r"d^{(k)}[v] = \min\Big(d^{(k-1)}[v],\; \min_{(u,v) \in E} \big(d^{(k-1)}[u] + w(u,v)\big)\Big)")
+        st.markdown("- **Tempo:** $O(\vert{}V\vert{} \\cdot \vert{}E\vert{})$ | **Espaço:** $O(\vert{}V\vert{})$")
 
+    col1, col2 = st.columns([1, 2])
     exemplo_arestas = (
         "A, B, -1\nA, C, 4\nB, C, 3\nB, D, 2\nB, E, 2\nD, B, 1\nD, C, 5\nE, D, -3"
     )
